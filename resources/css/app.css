@@ -1,0 +1,108 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/*
+ * Palette mirrors the mnfurs.org "Yote" theme light tokens. The site is always light.
+ */
+:root {
+    --mn-bg: #ffffff;
+    --mn-soft: #f7f3ee;
+    --mn-ink: #2a231b;
+    --mn-ink-muted: #6b5f52;
+    --mn-rule: #ddd3c7;
+    --mn-green: #007848;
+    --mn-green-ink: #005c37;
+    --mn-on-green: #ffffff;
+    --mn-hdr: #007848;
+    --mn-hdr-ink: #ffffff;
+    --mn-nav: #005c37;
+    --mn-brown: #44392b;
+    --mn-tan: #c59d72;
+    --mn-notice: #fff3c4;
+    --mn-notice-ink: #4d3b00;
+    --mn-danger: #a33a2a;
+    --mn-tint: #e6f2ed;
+    color-scheme: light;
+}
+
+
+@theme inline {
+    --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display: 'Bitter', Georgia, 'Times New Roman', serif;
+
+    --color-surface: var(--mn-bg);
+    --color-soft: var(--mn-soft);
+    --color-ink: var(--mn-ink);
+    --color-ink-muted: var(--mn-ink-muted);
+    --color-rule: var(--mn-rule);
+    --color-brand: var(--mn-green);
+    --color-brand-ink: var(--mn-green-ink);
+    --color-on-brand: var(--mn-on-green);
+    --color-hdr: var(--mn-hdr);
+    --color-hdr-ink: var(--mn-hdr-ink);
+    --color-nav: var(--mn-nav);
+    --color-brown: var(--mn-brown);
+    --color-tan: var(--mn-tan);
+    --color-notice: var(--mn-notice);
+    --color-notice-ink: var(--mn-notice-ink);
+    --color-danger: var(--mn-danger);
+    --color-tint: var(--mn-tint);
+}
+
+@layer base {
+    body {
+        @apply bg-surface font-sans text-[17px] leading-relaxed text-ink antialiased;
+    }
+
+    h1,
+    h2,
+    h3 {
+        @apply font-display leading-tight font-bold text-ink;
+    }
+
+    :focus-visible {
+        @apply outline-3 outline-offset-2 outline-brand-ink;
+    }
+}
+
+@utility btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[5px] border-2 px-[18px] py-[11px] font-bold leading-tight no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+    @apply btn border-brand bg-brand text-on-brand hover:border-brand-ink hover:bg-brand-ink;
+}
+
+@utility btn-secondary {
+    @apply btn border-brand bg-transparent text-brand-ink hover:bg-tint;
+}
+
+@utility btn-danger {
+    @apply btn border-danger bg-transparent text-danger hover:bg-danger hover:text-white;
+}
+
+@utility field-label {
+    @apply mb-1.5 block font-bold text-ink;
+}
+
+@utility field-hint {
+    @apply text-[15px] text-ink-muted;
+}
+
+@utility field-input {
+    @apply block w-full rounded-[5px] border-2 border-rule bg-surface px-3 py-2.5 text-ink placeholder:text-ink-muted/70 focus:border-brand focus:ring-3 focus:ring-brand/25 focus:outline-none;
+}
+
+@utility field-error {
+    @apply mt-1.5 text-[15px] font-bold text-danger;
+}
+
+@utility card {
+    @apply rounded-lg border border-rule bg-surface p-6 sm:p-8;
+}
+
+@utility text-link {
+    @apply font-bold text-brand-ink underline decoration-2 underline-offset-2 hover:decoration-tan;
+}
