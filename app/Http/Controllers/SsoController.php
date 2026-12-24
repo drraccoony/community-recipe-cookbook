@@ -55,9 +55,12 @@ class SsoController extends Controller
         }
 
         if ($request->filled('error') || ! $request->filled('code')) {
-            Log::notice('mnfurs.org declined a log in.', ['error' => $request->string('error')->toString()]);
+            $error = $request->string('error')->limit(100)->toString() ?: 'no code returned';
+            $description = $request->string('error_description')->limit(300)->toString();
 
-            return $this->failed('The mnfurs.org log in was cancelled or declined.');
+            Log::notice('mnfurs.org declined a log in.', ['error' => $error, 'description' => $description]);
+
+            return $this->failed('The mnfurs.org log in was cancelled or declined. Reason given: '.($description ?: $error));
         }
 
         try {

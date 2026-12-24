@@ -203,6 +203,19 @@ test('a mismatched state is rejected before contacting the token endpoint', func
     Http::assertNotSent(fn (Request $request): bool => $request->url() === 'https://sso.test/token');
 });
 
+test('the reason mnfurs.org declined a log in is shown', function (array $response, string $reason) {
+    $this->withSession(['mnfurs_oidc' => ['state' => 'expected', 'nonce' => 'nonce', 'code_verifier' => 'verifier']])
+        ->get(route('login.mnfurs.callback', ['state' => 'expected', ...$response]))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['sso' => 'The mnfurs.org log in was cancelled or declined. Reason given: '.$reason]);
+
+    $this->assertGuest();
+})->with([
+    'description' => [['error' => 'access_denied', 'error_description' => 'Your account is not approved yet.'], 'Your account is not approved yet.'],
+    'code only' => [['error' => 'access_denied'], 'access_denied'],
+    'nothing' => [[], 'no code returned'],
+]);
+
 test('an unreachable provider sends the visitor back to the login page', function () {
     Http::preventStrayRequests();
     Http::fake(['sso.test/.well-known/openid-configuration' => Http::response('Blocked', 403)]);
