@@ -29,15 +29,22 @@
                     <span class="max-sm:sr-only">Minnesota Furs <span class="font-bold text-hdr-ink/85">Cookbook</span></span>
                 </a>
 
-                <nav class="flex flex-1 flex-wrap gap-1" aria-label="Cookbook">
-                    @php
-                        $navItems = [
-                            ['label' => 'Home', 'route' => 'home', 'active' => request()->routeIs('home')],
-                            ['label' => 'Submit a recipe', 'route' => 'recipes.create', 'active' => request()->routeIs('recipes.create')],
-                            ['label' => 'Submit artwork', 'route' => 'artwork.create', 'active' => request()->routeIs('artwork.create')],
-                            ['label' => 'My submissions', 'route' => 'submissions.index', 'active' => request()->routeIs('submissions.index', 'recipes.edit', 'recipes.show', 'artwork.edit', 'artwork.show')],
-                        ];
-                    @endphp
+                @php
+                    $navItems = [
+                        ['label' => 'Submit a recipe', 'route' => 'recipes.create', 'active' => request()->routeIs('recipes.create')],
+                        ['label' => 'Submit artwork', 'route' => 'artwork.create', 'active' => request()->routeIs('artwork.create')],
+                        ['label' => 'My submissions', 'route' => 'submissions.index', 'active' => request()->routeIs('submissions.index', 'recipes.edit', 'recipes.show', 'artwork.edit', 'artwork.show')],
+                    ];
+                    $adminItems = [
+                        ['label' => 'Review recipes', 'route' => 'admin.recipes.index', 'active' => request()->routeIs('admin.recipes.*')],
+                        ['label' => 'Review artwork', 'route' => 'admin.artwork.index', 'active' => request()->routeIs('admin.artwork.*')],
+                        ['label' => 'Book preview', 'route' => 'admin.book.show', 'active' => request()->routeIs('admin.book.*')],
+                        ['label' => 'Settings', 'route' => 'admin.settings.edit', 'active' => request()->routeIs('admin.settings.*')],
+                    ];
+                    $menuItemClasses = 'block w-full px-3 py-2 text-left text-ink no-underline hover:bg-soft focus-visible:bg-soft';
+                @endphp
+
+                <nav class="hidden gap-1 xl:flex" aria-label="Cookbook">
                     @foreach ($navItems as $item)
                         <a
                             href="{{ route($item['route']) }}"
@@ -48,43 +55,60 @@
                             @if ($item['active']) aria-current="page" @endif
                         >{{ $item['label'] }}</a>
                     @endforeach
-                    @can('access-admin')
-                        <details class="group relative" data-dropdown>
-                            <summary
-                                @class([
-                                    'flex cursor-pointer list-none items-center gap-1 rounded-[4px] px-2.5 py-2 text-base font-bold text-hdr-ink select-none hover:bg-white/15 group-open:bg-white/15 [&::-webkit-details-marker]:hidden',
-                                    'bg-white/15' => request()->routeIs('admin.*'),
-                                ])
-                            >
-                                Admin
-                                <svg viewBox="0 0 20 20" fill="currentColor" class="size-4 transition-transform group-open:rotate-180" aria-hidden="true"><path fill-rule="evenodd" d="M10 14a1 1 0 0 1-.7-.3l-4-4a1 1 0 1 1 1.4-1.4l3.3 3.3 3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-.7.3Z" clip-rule="evenodd"/></svg>
-                            </summary>
-                            <div class="absolute left-0 z-30 mt-1 flex w-56 flex-col rounded-[6px] border border-rule bg-surface py-1 text-ink shadow-lg">
-                                @foreach ([['label' => 'Review recipes', 'route' => 'admin.recipes.index', 'active' => request()->routeIs('admin.recipes.*')], ['label' => 'Review artwork', 'route' => 'admin.artwork.index', 'active' => request()->routeIs('admin.artwork.*')], ['label' => 'Book preview', 'route' => 'admin.book.show', 'active' => request()->routeIs('admin.book.*')], ['label' => 'Settings', 'route' => 'admin.settings.edit', 'active' => request()->routeIs('admin.settings.*')]] as $item)
+                </nav>
+
+                @guest
+                    <a href="{{ route('login') }}" class="ml-auto hidden rounded-[4px] px-2.5 py-2 text-base font-bold text-hdr-ink no-underline hover:bg-white/15 focus-visible:bg-white/15 xl:block">Log in</a>
+                @endguest
+
+                {{-- Account menu on wide screens. On small screens it also holds the main links. --}}
+                <details @class(['group relative ml-auto', 'xl:hidden' => auth()->guest()]) data-dropdown>
+                    <summary
+                        @class([
+                            'flex cursor-pointer list-none items-center gap-1 rounded-[4px] px-2.5 py-2 text-base font-bold text-hdr-ink select-none hover:bg-white/15 group-open:bg-white/15 [&::-webkit-details-marker]:hidden',
+                            'bg-white/15' => request()->routeIs('admin.*'),
+                        ])
+                    >
+                        <span class="xl:hidden">Menu</span>
+                        <span class="max-xl:hidden">Account</span>
+                        <svg viewBox="0 0 20 20" fill="currentColor" class="size-4 transition-transform group-open:rotate-180" aria-hidden="true"><path fill-rule="evenodd" d="M10 14a1 1 0 0 1-.7-.3l-4-4a1 1 0 1 1 1.4-1.4l3.3 3.3 3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-.7.3Z" clip-rule="evenodd"/></svg>
+                    </summary>
+                    <div class="absolute right-0 z-30 mt-1 max-h-[calc(100dvh-5rem)] w-56 divide-y divide-rule overflow-y-auto rounded-[6px] border border-rule bg-surface text-ink shadow-lg">
+                        <nav class="py-1 xl:hidden" aria-label="Cookbook">
+                            @foreach ($navItems as $item)
+                                <a
+                                    href="{{ route($item['route']) }}"
+                                    @class([$menuItemClasses, 'font-bold' => $item['active']])
+                                    @if ($item['active']) aria-current="page" @endif
+                                >{{ $item['label'] }}</a>
+                            @endforeach
+                        </nav>
+                        @can('access-admin')
+                            <nav class="py-1" aria-label="Admin">
+                                <p class="px-3 pt-2 pb-1 text-sm font-bold text-ink-muted" aria-hidden="true">Admin</p>
+                                @foreach ($adminItems as $item)
                                     <a
                                         href="{{ route($item['route']) }}"
-                                        @class([
-                                            'px-3 py-2 text-ink no-underline hover:bg-soft focus-visible:bg-soft',
-                                            'font-bold' => $item['active'],
-                                        ])
+                                        @class([$menuItemClasses, 'font-bold' => $item['active']])
                                         @if ($item['active']) aria-current="page" @endif
                                     >{{ $item['label'] }}</a>
                                 @endforeach
-                            </div>
-                        </details>
-                    @endcan
-                </nav>
+                            </nav>
+                        @endcan
+                        <div class="py-1">
+                            @auth
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="{{ $menuItemClasses }} cursor-pointer">Log out</button>
+                                </form>
+                            @else
+                                <a href="{{ route('login') }}" class="{{ $menuItemClasses }}">Log in</a>
+                            @endauth
+                        </div>
+                    </div>
+                </details>
 
-                @auth
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="cursor-pointer rounded-[4px] px-2.5 py-2 text-base font-bold text-hdr-ink hover:bg-white/15 focus-visible:bg-white/15">Log out</button>
-                    </form>
-                @else
-                    <a href="{{ route('login') }}" class="rounded-[4px] px-2.5 py-2 text-base font-bold text-hdr-ink no-underline hover:bg-white/15 focus-visible:bg-white/15">Log in</a>
-                @endauth
-
-                <a href="https://www.mnfurs.org" class="ml-auto rounded-[5px] border-2 border-white bg-white px-3 py-1.5 text-[15px] font-bold text-[#005c37] no-underline hover:bg-white/90">
+                <a href="https://www.mnfurs.org" class="rounded-[5px] border-2 border-white bg-white px-3 py-1.5 text-[15px] font-bold text-[#005c37] no-underline hover:bg-white/90">
                     mnfurs.org
                 </a>
             </div>
