@@ -84,3 +84,20 @@ test('my submissions claims what this browser started before log in was required
     expect($owned->fresh()->user_id)->not->toBe($member->id)
         ->and($unrelated->fresh()->user_id)->toBeNull();
 });
+
+test('new submission forms suggest the credit name and email from the account', function (string $routeName, string $creditField) {
+    $member = User::factory()->create(['name' => 'Foxy Baker', 'email' => 'fox@example.com']);
+
+    $this->actingAs($member)->get(route($routeName))
+        ->assertOk()
+        ->assertSeeInOrder(['name="'.$creditField.'" value="Foxy Baker"', 'name="submitter_email" value="fox@example.com"'], false);
+})->with([
+    'recipe' => ['recipes.create', 'submitter_name'],
+    'artwork' => ['artwork.create', 'artist_name'],
+]);
+
+test('names that should not be printed are not suggested as a credit', function (string $name) {
+    $this->actingAs(User::factory()->create(['name' => $name]))
+        ->get(route('recipes.create'))
+        ->assertSee('name="submitter_name" value=""', false);
+})->with(['placeholder' => User::PLACEHOLDER_NAME, 'email address' => 'admin@example.com']);

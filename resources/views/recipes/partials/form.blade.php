@@ -198,7 +198,7 @@
         <div class="grid gap-6 sm:grid-cols-2">
             <div>
                 <label for="submitter_name" class="field-label">Credit name</label>
-                <p id="submitter-name-hint" class="field-hint mb-2">The name printed with your recipe.</p>
+                <p id="submitter-name-hint" class="field-hint mb-2">The name printed with your recipe. Change it if you'd like a different credit.</p>
                 <input id="submitter_name" type="text" name="submitter_name" value="{{ old('submitter_name', $recipe->submitter_name) }}" maxlength="100" autocomplete="nickname" aria-describedby="submitter-name-hint" class="field-input">
                 @error('submitter_name') <p class="field-error">{{ $message }}</p> @enderror
             </div>

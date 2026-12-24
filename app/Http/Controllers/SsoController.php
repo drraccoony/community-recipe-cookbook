@@ -131,7 +131,7 @@ class SsoController extends Controller
             $user->email ??= $email;
         }
 
-        $user->name = ($claims['name'] ?? null) ?: ($claims['preferred_username'] ?? null) ?: $user->name ?: 'MNFurs member';
+        $user->name = ($claims['name'] ?? null) ?: ($claims['preferred_username'] ?? null) ?: $user->name ?: User::PLACEHOLDER_NAME;
 
         if ($managesAdmins) {
             $user->is_admin = $isAdmin;

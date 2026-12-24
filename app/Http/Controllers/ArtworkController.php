@@ -19,7 +19,10 @@ class ArtworkController extends Controller
             return view('submissions.closed', ['cutoff' => $deadline->cutoff(), 'noun' => 'Artwork']);
         }
 
-        return view('artwork.create', ['artwork' => new Artwork(['submitter_email' => $request->user()->email])]);
+        return view('artwork.create', ['artwork' => new Artwork([
+            'artist_name' => $request->user()->suggestedCreditName(),
+            'submitter_email' => $request->user()->email,
+        ])]);
     }
 
     public function store(SaveArtworkRequest $request): RedirectResponse

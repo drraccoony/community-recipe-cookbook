@@ -112,7 +112,7 @@
         <div class="grid gap-6 sm:grid-cols-2">
             <div>
                 <label for="artist_name" class="field-label">Credit name</label>
-                <p id="artist-name-hint" class="field-hint mb-2">The name printed with your artwork.</p>
+                <p id="artist-name-hint" class="field-hint mb-2">The name printed with your artwork. Change it if you'd like a different credit.</p>
                 <input id="artist_name" type="text" name="artist_name" value="{{ old('artist_name', $artwork->artist_name) }}" maxlength="100" autocomplete="nickname" aria-describedby="artist-name-hint" class="field-input">
                 @error('artist_name') <p class="field-error">{{ $message }}</p> @enderror
             </div>

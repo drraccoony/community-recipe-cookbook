@@ -18,7 +18,10 @@ class RecipeController extends Controller
             return view('submissions.closed', ['cutoff' => $deadline->cutoff(), 'noun' => 'Recipe']);
         }
 
-        return view('recipes.create', ['recipe' => new Recipe(['submitter_email' => $request->user()->email])]);
+        return view('recipes.create', ['recipe' => new Recipe([
+            'submitter_name' => $request->user()->suggestedCreditName(),
+            'submitter_email' => $request->user()->email,
+        ])]);
     }
 
     public function store(SaveRecipeRequest $request): RedirectResponse
