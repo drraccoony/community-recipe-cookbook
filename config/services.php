@@ -39,7 +39,9 @@ return [
         'issuer' => env('MNFURS_OIDC_ISSUER'),
         'client_id' => env('MNFURS_OIDC_CLIENT_ID'),
         'client_secret' => env('MNFURS_OIDC_CLIENT_SECRET'),
-        'scopes' => env('MNFURS_OIDC_SCOPES', 'openid profile email roles'),
+        // Only "openid" is needed to log in. "email" fills in the member's email address, and
+        // "roles" lets mnfurs.org decide who is an admin.
+        'scopes' => env('MNFURS_OIDC_SCOPES', 'openid'),
 
         // WordPress role slugs, comma separated, whose members may use the cookbook admin area.
         'admin_roles' => array_values(array_filter(array_map('trim', explode(',', env('MNFURS_OIDC_ADMIN_ROLES', 'administrator'))))),

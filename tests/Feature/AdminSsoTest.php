@@ -14,6 +14,7 @@ beforeEach(function () {
         'services.mnfurs.issuer' => 'https://sso.test',
         'services.mnfurs.client_id' => 'cookbook',
         'services.mnfurs.client_secret' => 'top-secret',
+        'services.mnfurs.scopes' => 'openid profile email roles',
         'services.mnfurs.admin_roles' => ['administrator', 'editor'],
     ]);
 });
@@ -74,7 +75,7 @@ function logInThroughMnfurs(array $userInfo = [], array $idToken = [], ?string $
 
     expect($query)->toMatchArray([
         'redirect_uri' => 'https://cookbook.test/admin/login/mnfurs/callback',
-        'scope' => 'openid profile email roles',
+        'scope' => config('services.mnfurs.scopes'),
         'code_challenge_method' => 'S256',
     ]);
 
@@ -146,6 +147,40 @@ test('a visitor returns to the form they were trying to open', function () {
     $this->get(route('recipes.create'))->assertRedirect(route('login'));
 
     logInThroughMnfurs(['roles' => ['subscriber']])->assertRedirect(route('recipes.create'));
+});
+
+test('a member can log in with only the openid scope', function () {
+    config(['services.mnfurs.scopes' => 'openid']);
+    User::factory()->create()->forceFill(['email' => null])->save();
+
+    logInThroughMnfurs(['name' => null, 'email' => null, 'roles' => null])
+        ->assertRedirect(route('submissions.index'));
+
+    $user = User::where('oidc_subject', '42')->sole();
+    $this->assertAuthenticatedAs($user);
+    expect($user)->email->toBeNull()->is_admin->toBeFalse()->name->toBe('MNFurs member');
+
+    $this->withoutVite()->get(route('recipes.create'))->assertOk();
+});
+
+test('without the roles scope admin access is neither granted nor removed', function (bool $isAdmin) {
+    config(['services.mnfurs.scopes' => 'openid']);
+    $user = User::factory()->create(['is_admin' => $isAdmin]);
+    $user->forceFill(['oidc_subject' => '42', 'is_admin' => $isAdmin])->save();
+
+    logInThroughMnfurs(['roles' => ['administrator']]);
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->fresh()->is_admin)->toBe($isAdmin);
+})->with(['admin' => true, 'member' => false]);
+
+test('an account without an email gets one once the email scope is enabled', function () {
+    $user = User::factory()->create(['email' => null]);
+    $user->forceFill(['oidc_subject' => '42'])->save();
+
+    logInThroughMnfurs();
+
+    expect($user->fresh()->email)->toBe('fox@example.com');
 });
 
 test('untrustworthy provider responses are rejected', function (array $userInfo, array $idToken) {

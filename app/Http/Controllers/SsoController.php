@@ -71,14 +71,14 @@ class SsoController extends Controller
         $user = $this->findOrCreateUser($claims);
 
         if ($user === null) {
-            return $this->failed('Your mnfurs.org email address is missing, unverified or already used by another cookbook account.');
+            return $this->failed('Your mnfurs.org email address is unverified or already used by another cookbook account.');
         }
 
         Auth::login($user);
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route($user->is_admin ? 'admin.recipes.index' : 'submissions.index'));
+        return redirect()->intended(route($user->can('access-admin') ? 'admin.recipes.index' : 'submissions.index'));
     }
 
     /**
@@ -94,7 +94,9 @@ class SsoController extends Controller
 
     /**
      * Find the linked account, link an existing one by email, or create one.
-     * Admin access follows the member's mnfurs.org roles on every log in.
+     *
+     * When the "roles" scope is requested, admin access follows the member's
+     * mnfurs.org roles on every log in. Otherwise it is left as it is.
      *
      * Accounts that exist without a link are password admins, so only a member
      * with an admin role may take one over by email.
@@ -103,27 +105,35 @@ class SsoController extends Controller
      */
     private function findOrCreateUser(array $claims): ?User
     {
-        $isAdmin = $this->hasAdminRole($claims);
+        $email = Str::lower((string) ($claims['email'] ?? '')) ?: null;
+        $userWithEmail = $email === null ? null : User::whereRaw('LOWER(email) = ?', [$email])->first();
+        $managesAdmins = in_array('roles', explode(' ', config('services.mnfurs.scopes')), true);
+        $isAdmin = $managesAdmins && $this->hasAdminRole($claims);
         $user = User::firstWhere('oidc_subject', $claims['sub']);
 
         if ($user === null) {
-            $email = Str::lower((string) ($claims['email'] ?? ''));
-
-            if ($email === '' || in_array($claims['email_verified'] ?? null, [false, 'false', 0, '0'], true)) {
+            if ($email !== null && in_array($claims['email_verified'] ?? null, [false, 'false', 0, '0'], true)) {
                 return null;
             }
 
-            $user = User::whereRaw('LOWER(email) = ?', [$email])->first() ?? new User(['email' => $email, 'password' => Str::random(64)]);
-
-            if ($user->exists && ($user->oidc_subject !== null || ! $isAdmin)) {
+            if ($userWithEmail !== null && ($userWithEmail->oidc_subject !== null || ! $isAdmin)) {
                 return null;
             }
 
+            $user = $userWithEmail ?? new User(['password' => Str::random(64)]);
             $user->oidc_subject = $claims['sub'];
         }
 
-        $user->name = ($claims['name'] ?? null) ?: ($claims['preferred_username'] ?? null) ?: $user->name ?: $user->email;
-        $user->is_admin = $isAdmin;
+        if ($userWithEmail === null) {
+            $user->email ??= $email;
+        }
+
+        $user->name = ($claims['name'] ?? null) ?: ($claims['preferred_username'] ?? null) ?: $user->name ?: 'MNFurs member';
+
+        if ($managesAdmins) {
+            $user->is_admin = $isAdmin;
+        }
+
         $user->save();
 
         return $user;
