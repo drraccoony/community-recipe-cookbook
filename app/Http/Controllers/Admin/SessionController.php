@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Auth\MnfursOidcProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\LoginRequest;
 use Illuminate\Http\RedirectResponse;
@@ -11,9 +12,9 @@ use Illuminate\View\View;
 
 class SessionController extends Controller
 {
-    public function create(): View
+    public function create(MnfursOidcProvider $provider): View
     {
-        return view('admin.login');
+        return view('admin.login', ['isSsoEnabled' => $provider->isConfigured()]);
     }
 
     public function store(LoginRequest $request): RedirectResponse

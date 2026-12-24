@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\RecipeReviewController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SsoController;
 use App\Http\Controllers\ArtworkController;
 use App\Http\Controllers\MySubmissionsController;
 use App\Http\Controllers\RecipeController;
@@ -38,6 +39,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('/login', [SessionController::class, 'create'])->name('login');
         Route::post('/login', [SessionController::class, 'store'])->name('login.store');
+
+        Route::middleware('throttle:20,1')->group(function () {
+            Route::get('/login/mnfurs', [SsoController::class, 'redirect'])->name('sso.redirect');
+            Route::get('/login/mnfurs/callback', [SsoController::class, 'callback'])->name('sso.callback');
+        });
     });
 
     Route::post('/logout', [SessionController::class, 'destroy'])->middleware('auth')->name('logout');
