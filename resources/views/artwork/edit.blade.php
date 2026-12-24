@@ -19,8 +19,6 @@
             </section>
         @endif
 
-        <x-private-link :url="route('artwork.edit', $artwork)" />
-
         @include('artwork.partials.guidelines')
         @include('artwork.partials.form', ['artwork' => $artwork])
 

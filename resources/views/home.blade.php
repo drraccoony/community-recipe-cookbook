@@ -21,6 +21,9 @@
                 @endunless
                 <a href="{{ route('submissions.index') }}" class="btn-secondary">My submissions</a>
             </div>
+            @guest
+                <p class="text-ink-muted">You'll need to log in with your mnfurs.org account to submit.</p>
+            @endguest
         </section>
 
         <section class="flex flex-col gap-3 border-t border-rule pt-8">

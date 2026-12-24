@@ -20,7 +20,7 @@ test('only admins can open the artwork review pages and files', function (string
     Storage::disk()->put($artwork->file_path, 'png');
     $url = route($routeName, $artwork);
 
-    $this->get($url)->assertRedirect(route('admin.login'));
+    $this->get($url)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
     $this->actingAs($this->admin)->get($url)->assertOk();
 })->with(['admin.artwork.index', 'admin.artwork.show', 'admin.artwork.file']);

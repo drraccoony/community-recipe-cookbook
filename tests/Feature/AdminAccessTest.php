@@ -5,8 +5,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('guests are sent to the admin login page', function () {
-    $this->get(route('admin.recipes.index'))->assertRedirect(route('admin.login'));
+test('guests are sent to the mnfurs.org login page', function () {
+    $this->get(route('admin.recipes.index'))->assertRedirect(route('login'));
 });
 
 test('users who are not admins cannot open the admin area', function () {
@@ -33,6 +33,15 @@ test('a wrong password is rejected', function () {
     $this->assertGuest();
 });
 
+test('the password login only accepts admins', function () {
+    $member = User::factory()->create();
+
+    $this->post(route('admin.login.store'), ['email' => $member->email, 'password' => 'password'])
+        ->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+});
+
 test('repeated failed logins are throttled', function () {
     $admin = User::factory()->admin()->create();
 
@@ -48,7 +57,7 @@ test('repeated failed logins are throttled', function () {
 
 test('an admin can log out', function () {
     $this->actingAs(User::factory()->admin()->create())
-        ->post(route('admin.logout'))
+        ->post(route('logout'))
         ->assertRedirect(route('home'));
 
     $this->assertGuest();

@@ -2,30 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Cookbook\SubmissionBookmarks;
 use App\Cookbook\SubmissionDeadline;
 use App\Http\Requests\SaveRecipeRequest;
 use App\Models\Recipe;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class RecipeController extends Controller
 {
-    public function create(SubmissionDeadline $deadline): View
+    public function create(Request $request, SubmissionDeadline $deadline): View
     {
         if ($deadline->hasPassed()) {
             return view('submissions.closed', ['cutoff' => $deadline->cutoff(), 'noun' => 'Recipe']);
         }
 
-        return view('recipes.create', ['recipe' => new Recipe]);
+        return view('recipes.create', ['recipe' => new Recipe(['submitter_email' => $request->user()->email])]);
     }
 
-    public function store(SaveRecipeRequest $request, SubmissionBookmarks $bookmarks): RedirectResponse
+    public function store(SaveRecipeRequest $request): RedirectResponse
     {
-        $recipe = $this->persist(new Recipe, $request);
-
-        $bookmarks->add(SubmissionBookmarks::RECIPES_COOKIE, $recipe->edit_token);
+        $recipe = new Recipe;
+        $recipe->submitter()->associate($request->user());
+        $this->persist($recipe, $request);
 
         return $this->redirectAfterSave($recipe);
     }
@@ -45,11 +45,9 @@ class RecipeController extends Controller
         return view('recipes.edit', ['recipe' => $recipe]);
     }
 
-    public function update(SaveRecipeRequest $request, Recipe $recipe, SubmissionBookmarks $bookmarks): RedirectResponse
+    public function update(SaveRecipeRequest $request, Recipe $recipe): RedirectResponse
     {
         $this->persist($recipe, $request);
-
-        $bookmarks->add(SubmissionBookmarks::RECIPES_COOKIE, $recipe->edit_token);
 
         return $this->redirectAfterSave($recipe);
     }
@@ -57,7 +55,7 @@ class RecipeController extends Controller
     /**
      * Delete a draft. Submitted recipes are kept for review.
      */
-    public function destroy(Recipe $recipe, SubmissionBookmarks $bookmarks): RedirectResponse
+    public function destroy(Recipe $recipe): RedirectResponse
     {
         abort_unless($recipe->isEditableBySubmitter(), 403);
 
@@ -66,8 +64,6 @@ class RecipeController extends Controller
         }
 
         $recipe->delete();
-
-        $bookmarks->remove(SubmissionBookmarks::RECIPES_COOKIE, $recipe->edit_token);
 
         return redirect()->route('submissions.index')->with('status', 'Draft deleted.');
     }

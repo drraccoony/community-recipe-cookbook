@@ -67,7 +67,7 @@ function logInThroughMnfurs(array $userInfo = [], array $idToken = [], ?string $
         ]),
     ]);
 
-    $location = test()->get(route('admin.sso.redirect'))->assertRedirect()->headers->get('Location');
+    $location = test()->get(route('login.mnfurs'))->assertRedirect()->headers->get('Location');
     parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
     $nonce = $query['nonce'];
     $challenge = $query['code_challenge'];
@@ -78,7 +78,7 @@ function logInThroughMnfurs(array $userInfo = [], array $idToken = [], ?string $
         'code_challenge_method' => 'S256',
     ]);
 
-    return test()->get(route('admin.sso.callback', ['code' => 'abc', 'state' => $state ?? $query['state']]));
+    return test()->get(route('login.mnfurs.callback', ['code' => 'abc', 'state' => $state ?? $query['state']]));
 }
 
 test('a member with an admin role gets an admin account', function () {
@@ -113,23 +113,39 @@ test('an account is not linked when its email is unverified or belongs to anothe
     'linked to another member' => ['7', true],
 ]);
 
-test('a member without an admin role is refused', function () {
+test('a member without an admin role gets an ordinary account', function () {
+    logInThroughMnfurs(['roles' => ['subscriber']])->assertRedirect(route('submissions.index'));
+
+    $user = User::sole();
+    $this->assertAuthenticatedAs($user);
+    expect($user->is_admin)->toBeFalse();
+});
+
+test('a member without an admin role cannot take over a password admin by email', function () {
+    $admin = User::factory()->admin()->create(['email' => 'fox@example.com']);
+
     logInThroughMnfurs(['roles' => ['subscriber']])
-        ->assertRedirect(route('admin.login'))
+        ->assertRedirect(route('login'))
         ->assertSessionHasErrors('sso');
 
     $this->assertGuest();
-    $this->assertDatabaseEmpty('users');
+    expect($admin->fresh())->oidc_subject->toBeNull()->is_admin->toBeTrue();
 });
 
-test('a linked admin who lost the role loses admin access', function () {
+test('a linked admin who lost the role loses admin access but can still log in', function () {
     $admin = User::factory()->admin()->create();
     $admin->forceFill(['oidc_subject' => '42'])->save();
 
-    logInThroughMnfurs(['roles' => ['subscriber']])->assertSessionHasErrors('sso');
+    logInThroughMnfurs(['roles' => ['subscriber']])->assertRedirect(route('submissions.index'));
 
-    $this->assertGuest();
+    $this->assertAuthenticatedAs($admin);
     expect($admin->fresh()->is_admin)->toBeFalse();
+});
+
+test('a visitor returns to the form they were trying to open', function () {
+    $this->get(route('recipes.create'))->assertRedirect(route('login'));
+
+    logInThroughMnfurs(['roles' => ['subscriber']])->assertRedirect(route('recipes.create'));
 });
 
 test('untrustworthy provider responses are rejected', function (array $userInfo, array $idToken) {
@@ -156,17 +172,17 @@ test('an unreachable provider sends the visitor back to the login page', functio
     Http::preventStrayRequests();
     Http::fake(['sso.test/.well-known/openid-configuration' => Http::response('Blocked', 403)]);
 
-    $this->get(route('admin.sso.redirect'))
-        ->assertRedirect(route('admin.login'))
+    $this->get(route('login.mnfurs'))
+        ->assertRedirect(route('login'))
         ->assertSessionHasErrors('sso');
 });
 
 test('the mnfurs.org button only shows when log in is configured', function () {
     $this->withoutVite();
-    $this->get(route('admin.login'))->assertSee('Log in with mnfurs.org');
+    $this->get(route('login'))->assertSee('Log in with mnfurs.org');
 
     config(['services.mnfurs.client_id' => null]);
 
-    $this->get(route('admin.login'))->assertDontSee('Log in with mnfurs.org');
-    $this->get(route('admin.sso.redirect'))->assertNotFound();
+    $this->get(route('login'))->assertDontSee('Log in with mnfurs.org');
+    $this->get(route('login.mnfurs'))->assertNotFound();
 });

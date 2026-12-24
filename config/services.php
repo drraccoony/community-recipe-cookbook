@@ -41,7 +41,7 @@ return [
         'client_secret' => env('MNFURS_OIDC_CLIENT_SECRET'),
         'scopes' => env('MNFURS_OIDC_SCOPES', 'openid profile email roles'),
 
-        // WordPress role slugs, comma separated, that may use the cookbook admin area.
+        // WordPress role slugs, comma separated, whose members may use the cookbook admin area.
         'admin_roles' => array_values(array_filter(array_map('trim', explode(',', env('MNFURS_OIDC_ADMIN_ROLES', 'administrator'))))),
     ],
 

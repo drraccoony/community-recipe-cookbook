@@ -28,7 +28,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Attempt to log in, throttling repeated failures per email and IP address.
+     * Attempt to log in as an admin, throttling repeated failures per email and IP address.
      *
      * @throws ValidationException
      */
@@ -47,7 +47,7 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        if (! Auth::attempt([...$this->only('email', 'password'), 'is_admin' => true], $this->boolean('remember'))) {
             RateLimiter::hit($throttleKey);
 
             throw ValidationException::withMessages([

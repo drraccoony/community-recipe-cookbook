@@ -29,7 +29,7 @@ class MnfursOidcProvider
      */
     public function redirectUri(): string
     {
-        return rtrim(config('app.url'), '/').route('admin.sso.callback', absolute: false);
+        return rtrim(config('app.url'), '/').route('login.mnfurs.callback', absolute: false);
     }
 
     /**

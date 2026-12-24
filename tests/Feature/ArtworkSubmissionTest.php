@@ -1,10 +1,10 @@
 <?php
 
-use App\Cookbook\SubmissionBookmarks;
 use App\Cookbook\SubmissionDeadline;
 use App\Enums\ArtworkSize;
 use App\Enums\SubmissionStatus;
 use App\Models\Artwork;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +13,8 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Storage::fake();
+    $this->member = User::factory()->create();
+    $this->actingAs($this->member);
 });
 
 /**
@@ -46,11 +48,10 @@ test('the artwork form shows the print sizes and content guidelines', function (
         ->assertSee('Minnesota Furs reserves the right to refuse any artwork or ad from going into print.');
 });
 
-test('a draft can be saved with only a title and is remembered by this browser', function () {
+test('a draft can be saved with only a title', function () {
     $this->post(route('artwork.store'), ['action' => 'draft', 'title' => 'Work In Progress'])
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('artwork.edit', $artwork = Artwork::sole()))
-        ->assertCookie(SubmissionBookmarks::ARTWORK_COOKIE, json_encode([$artwork->edit_token]));
+        ->assertRedirect(route('artwork.edit', $artwork = Artwork::sole()));
 
     expect($artwork->status)->toBe(SubmissionStatus::Draft)
         ->and($artwork->file_path)->toBeNull();
@@ -109,7 +110,7 @@ test('the size error tells the artist the pixel size they need', function () {
 });
 
 test('a draft whose saved file does not fit the newly chosen size cannot be submitted', function () {
-    $artwork = Artwork::factory()->create(['size' => ArtworkSize::HalfPage]);
+    $artwork = Artwork::factory()->for($this->member, 'submitter')->create(['size' => ArtworkSize::HalfPage]);
 
     $this->put(route('artwork.update', $artwork), completeArtworkPayload([
         'size' => 'quarter_page',
@@ -120,7 +121,7 @@ test('a draft whose saved file does not fit the newly chosen size cannot be subm
 });
 
 test('a draft with a print-ready file can be submitted without uploading it again', function () {
-    $artwork = Artwork::factory()->create();
+    $artwork = Artwork::factory()->for($this->member, 'submitter')->create();
 
     $this->put(route('artwork.update', $artwork), completeArtworkPayload(['artwork_file' => null]))
         ->assertSessionHasNoErrors()
@@ -131,7 +132,7 @@ test('a draft with a print-ready file can be submitted without uploading it agai
 
 test('uploading a new file replaces and deletes the old one', function () {
     Storage::disk()->put('artwork/old.png', 'old');
-    $artwork = Artwork::factory()->create(['file_path' => 'artwork/old.png']);
+    $artwork = Artwork::factory()->for($this->member, 'submitter')->create(['file_path' => 'artwork/old.png']);
 
     $this->put(route('artwork.update', $artwork), [
         'action' => 'draft',
@@ -149,8 +150,8 @@ test('uploading a new file replaces and deletes the old one', function () {
 });
 
 test('submitted artwork is locked until changes are requested', function () {
-    $submitted = Artwork::factory()->submitted()->create();
-    $sentBack = Artwork::factory()->changesRequested()->create();
+    $submitted = Artwork::factory()->for($this->member, 'submitter')->submitted()->create();
+    $sentBack = Artwork::factory()->for($this->member, 'submitter')->changesRequested()->create();
 
     $this->get(route('artwork.edit', $submitted))->assertRedirect(route('artwork.show', $submitted));
     $this->put(route('artwork.update', $submitted), completeArtworkPayload())->assertForbidden();
@@ -163,7 +164,7 @@ test('submitted artwork is locked until changes are requested', function () {
 
 test('deleting a draft deletes its file', function () {
     Storage::disk()->put('artwork/draft.png', 'png');
-    $artwork = Artwork::factory()->create(['file_path' => 'artwork/draft.png']);
+    $artwork = Artwork::factory()->for($this->member, 'submitter')->create(['file_path' => 'artwork/draft.png']);
 
     $this->delete(route('artwork.destroy', $artwork))->assertRedirect(route('submissions.index'));
 
@@ -171,28 +172,27 @@ test('deleting a draft deletes its file', function () {
     Storage::disk()->assertMissing('artwork/draft.png');
 });
 
-test('the private link serves the uploaded file', function () {
+test('the artist can open the uploaded file', function () {
     Storage::disk()->put('artwork/mine.png', 'png bytes');
-    $artwork = Artwork::factory()->create(['file_path' => 'artwork/mine.png']);
+    $artwork = Artwork::factory()->for($this->member, 'submitter')->create(['file_path' => 'artwork/mine.png']);
 
     $this->get(route('artwork.file', $artwork))->assertOk()->assertStreamedContent('png bytes');
     $this->get('/artwork/not-a-real-token/file')->assertNotFound();
-    $this->get(route('artwork.file', Artwork::factory()->create(['file_path' => null])))->assertNotFound();
+    $this->get(route('artwork.file', Artwork::factory()->for($this->member, 'submitter')->create(['file_path' => null])))->assertNotFound();
 });
 
-test('my submissions lists only artwork remembered by this browser', function () {
-    $mine = Artwork::factory()->create(['title' => 'My Painting']);
-    Artwork::factory()->create(['title' => 'Someone Elses Sketch']);
+test('my submissions lists only artwork created by the member', function () {
+    $mine = Artwork::factory()->for($this->member, 'submitter')->create(['title' => 'My Painting']);
+    Artwork::factory()->for(User::factory(), 'submitter')->create(['title' => 'Someone Elses Sketch']);
 
-    $this->withCookie(SubmissionBookmarks::ARTWORK_COOKIE, json_encode([$mine->edit_token]))
-        ->get(route('submissions.index'))
+    $this->get(route('submissions.index'))
         ->assertOk()
         ->assertSee('My Painting')
         ->assertDontSee('Someone Elses Sketch');
 });
 
 test('after the cutoff no new artwork can be started or submitted', function () {
-    $draft = Artwork::factory()->create();
+    $draft = Artwork::factory()->for($this->member, 'submitter')->create();
     app(SubmissionDeadline::class)->set(now()->subMinute());
 
     $this->get(route('artwork.create'))->assertOk()->assertSee('Artwork submissions for the cookbook closed');
@@ -204,7 +204,7 @@ test('after the cutoff no new artwork can be started or submitted', function () 
 });
 
 test('after the cutoff artwork sent back for changes can still be resubmitted', function () {
-    $sentBack = Artwork::factory()->changesRequested()->create();
+    $sentBack = Artwork::factory()->for($this->member, 'submitter')->changesRequested()->create();
     app(SubmissionDeadline::class)->set(now()->subMinute());
 
     $this->put(route('artwork.update', $sentBack), completeArtworkPayload(['artwork_file' => null]))

@@ -6,7 +6,7 @@
         </p>
         <p>
             If the cookbook team asked you to make changes, you can still open your submission from
-            <a href="{{ route('submissions.index') }}" class="text-link">My submissions</a> or your private link and resubmit it.
+            <a href="{{ route('submissions.index') }}" class="text-link">My submissions</a> and resubmit it.
         </p>
     </div>
 </x-layouts.app>

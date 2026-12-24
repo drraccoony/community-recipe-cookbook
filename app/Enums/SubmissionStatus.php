@@ -25,7 +25,7 @@ enum SubmissionStatus: string
     }
 
     /**
-     * Whether the submitter may still edit the submission through their private link.
+     * Whether the submitter may still edit the submission.
      */
     public function isEditableBySubmitter(): bool
     {

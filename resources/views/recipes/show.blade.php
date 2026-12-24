@@ -21,9 +21,5 @@
         @endif
 
         <x-recipe.article :recipe="$recipe" />
-
-        @if ($recipe->isEditableBySubmitter())
-            <x-private-link :url="route('recipes.edit', $recipe)" />
-        @endif
     </div>
 </x-layouts.app>

@@ -70,14 +70,19 @@
                                         @if ($item['active']) aria-current="page" @endif
                                     >{{ $item['label'] }}</a>
                                 @endforeach
-                                <form method="POST" action="{{ route('admin.logout') }}" class="mt-1 border-t border-rule pt-1">
-                                    @csrf
-                                    <button type="submit" class="w-full cursor-pointer px-3 py-2 text-left text-ink hover:bg-soft focus-visible:bg-soft">Log out</button>
-                                </form>
                             </div>
                         </details>
                     @endcan
                 </nav>
+
+                @auth
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="cursor-pointer rounded-[4px] px-2.5 py-2 text-base font-bold text-hdr-ink hover:bg-white/15 focus-visible:bg-white/15">Log out</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="rounded-[4px] px-2.5 py-2 text-base font-bold text-hdr-ink no-underline hover:bg-white/15 focus-visible:bg-white/15">Log in</a>
+                @endauth
 
                 <a href="https://www.mnfurs.org" class="ml-auto rounded-[5px] border-2 border-white bg-white px-3 py-1.5 text-[15px] font-bold text-[#005c37] no-underline hover:bg-white/90">
                     mnfurs.org

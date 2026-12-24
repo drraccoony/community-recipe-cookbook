@@ -19,8 +19,6 @@
             </section>
         @endif
 
-        <x-private-link :url="route('recipes.edit', $recipe)" />
-
         @include('recipes.partials.form', ['recipe' => $recipe])
 
         <form method="POST" action="{{ route('recipes.destroy', $recipe) }}" class="flex justify-end" data-confirm="Delete this draft? This can't be undone.">

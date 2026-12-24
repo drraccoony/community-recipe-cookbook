@@ -2,31 +2,31 @@
 
 namespace App\Http\Controllers;
 
-use App\Cookbook\SubmissionBookmarks;
 use App\Cookbook\SubmissionDeadline;
 use App\Http\Requests\SaveArtworkRequest;
 use App\Models\Artwork;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ArtworkController extends Controller
 {
-    public function create(SubmissionDeadline $deadline): View
+    public function create(Request $request, SubmissionDeadline $deadline): View
     {
         if ($deadline->hasPassed()) {
             return view('submissions.closed', ['cutoff' => $deadline->cutoff(), 'noun' => 'Artwork']);
         }
 
-        return view('artwork.create', ['artwork' => new Artwork]);
+        return view('artwork.create', ['artwork' => new Artwork(['submitter_email' => $request->user()->email])]);
     }
 
-    public function store(SaveArtworkRequest $request, SubmissionBookmarks $bookmarks): RedirectResponse
+    public function store(SaveArtworkRequest $request): RedirectResponse
     {
-        $artwork = $this->persist(new Artwork, $request);
-
-        $bookmarks->add(SubmissionBookmarks::ARTWORK_COOKIE, $artwork->edit_token);
+        $artwork = new Artwork;
+        $artwork->submitter()->associate($request->user());
+        $this->persist($artwork, $request);
 
         return $this->redirectAfterSave($artwork);
     }
@@ -46,11 +46,9 @@ class ArtworkController extends Controller
         return view('artwork.edit', ['artwork' => $artwork]);
     }
 
-    public function update(SaveArtworkRequest $request, Artwork $artwork, SubmissionBookmarks $bookmarks): RedirectResponse
+    public function update(SaveArtworkRequest $request, Artwork $artwork): RedirectResponse
     {
         $this->persist($artwork, $request);
-
-        $bookmarks->add(SubmissionBookmarks::ARTWORK_COOKIE, $artwork->edit_token);
 
         return $this->redirectAfterSave($artwork);
     }
@@ -58,7 +56,7 @@ class ArtworkController extends Controller
     /**
      * Delete a draft and its file. Submitted artwork is kept for review.
      */
-    public function destroy(Artwork $artwork, SubmissionBookmarks $bookmarks): RedirectResponse
+    public function destroy(Artwork $artwork): RedirectResponse
     {
         abort_unless($artwork->isEditableBySubmitter(), 403);
 
@@ -68,13 +66,11 @@ class ArtworkController extends Controller
 
         $artwork->delete();
 
-        $bookmarks->remove(SubmissionBookmarks::ARTWORK_COOKIE, $artwork->edit_token);
-
         return redirect()->route('submissions.index')->with('status', 'Draft deleted.');
     }
 
     /**
-     * Stream the uploaded file to whoever holds the private link.
+     * Stream the uploaded file to the member who submitted it.
      */
     public function file(Artwork $artwork): StreamedResponse
     {

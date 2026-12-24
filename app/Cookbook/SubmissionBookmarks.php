@@ -2,12 +2,14 @@
 
 namespace App\Cookbook;
 
+use App\Models\Artwork;
+use App\Models\Recipe;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cookie;
 
 /**
- * Remembers which submissions this browser created, in an encrypted cookie of
- * edit tokens, until contributors have accounts.
+ * Reads the encrypted cookies that remembered a browser's submissions before
+ * log in was required, so members can keep what they had already started.
  */
 class SubmissionBookmarks
 {
@@ -15,40 +17,33 @@ class SubmissionBookmarks
 
     public const ARTWORK_COOKIE = 'my_artwork';
 
-    private const MAX_BOOKMARKS = 40;
-
     public function __construct(private Request $request) {}
+
+    /**
+     * Give the user every bookmarked submission that has no owner yet.
+     */
+    public function claimFor(User $user): void
+    {
+        foreach ([self::RECIPES_COOKIE => Recipe::class, self::ARTWORK_COOKIE => Artwork::class] as $cookie => $model) {
+            $tokens = $this->tokens($cookie);
+
+            if ($tokens !== []) {
+                $model::query()
+                    ->whereIn('edit_token', $tokens)
+                    ->whereNull('user_id')
+                    ->toBase()
+                    ->update(['user_id' => $user->id]);
+            }
+        }
+    }
 
     /**
      * @return list<string>
      */
-    public function tokens(string $cookie): array
+    private function tokens(string $cookie): array
     {
         $tokens = json_decode((string) $this->request->cookie($cookie), true);
 
         return is_array($tokens) ? array_values(array_filter($tokens, 'is_string')) : [];
-    }
-
-    /**
-     * Put a token at the front of the list, keeping the newest bookmarks.
-     */
-    public function add(string $cookie, string $token): void
-    {
-        $this->queue($cookie, [$token, ...array_diff($this->tokens($cookie), [$token])]);
-    }
-
-    public function remove(string $cookie, string $token): void
-    {
-        $this->queue($cookie, array_diff($this->tokens($cookie), [$token]));
-    }
-
-    /**
-     * @param  array<int, string>  $tokens
-     */
-    private function queue(string $cookie, array $tokens): void
-    {
-        $tokens = array_slice(array_values($tokens), 0, self::MAX_BOOKMARKS);
-
-        Cookie::queue(Cookie::forever($cookie, json_encode($tokens)));
     }
 }

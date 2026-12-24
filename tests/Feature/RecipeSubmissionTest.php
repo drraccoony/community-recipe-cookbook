@@ -1,11 +1,11 @@
 <?php
 
-use App\Cookbook\SubmissionBookmarks;
 use App\Cookbook\SubmissionDeadline;
 use App\Enums\Course;
 use App\Enums\DietaryLabel;
 use App\Enums\SubmissionStatus;
 use App\Models\Recipe;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +14,8 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Storage::fake('public');
+    $this->member = User::factory()->create();
+    $this->actingAs($this->member);
 });
 
 /**
@@ -59,8 +61,7 @@ test('a draft can be saved with only a name and blank rows are discarded', funct
 
     $recipe = Recipe::sole();
 
-    $response->assertRedirect(route('recipes.edit', $recipe))
-        ->assertCookie(SubmissionBookmarks::RECIPES_COOKIE, json_encode([$recipe->edit_token]));
+    $response->assertRedirect(route('recipes.edit', $recipe));
 
     expect($recipe->status)->toBe(SubmissionStatus::Draft)
         ->and($recipe->ingredients)->toBe(['2 eggs'])
@@ -135,7 +136,7 @@ test('a recipe can be saved with diet labels', function () {
 });
 
 test('unchecking every diet label clears them from a draft', function () {
-    $recipe = Recipe::factory()->create(['dietary_labels' => [DietaryLabel::Vegan]]);
+    $recipe = Recipe::factory()->for($this->member, 'submitter')->create(['dietary_labels' => [DietaryLabel::Vegan]]);
 
     $this->put(route('recipes.update', $recipe), ['action' => 'draft', 'name' => $recipe->name]);
 
@@ -162,7 +163,7 @@ test('a draft can be saved without a course', function () {
 });
 
 test('a draft can be edited and then submitted', function () {
-    $recipe = Recipe::factory()->create();
+    $recipe = Recipe::factory()->for($this->member, 'submitter')->create();
 
     $this->get(route('recipes.edit', $recipe))->assertOk()->assertSee($recipe->name);
 
@@ -175,7 +176,7 @@ test('a draft can be edited and then submitted', function () {
 
 test('replacing or removing a draft photo deletes the old file', function () {
     $oldPath = UploadedFile::fake()->image('old.jpg')->store('recipes', 'public');
-    $recipe = Recipe::factory()->create(['image_path' => $oldPath]);
+    $recipe = Recipe::factory()->for($this->member, 'submitter')->create(['image_path' => $oldPath]);
 
     $this->put(route('recipes.update', $recipe), [
         'action' => 'draft',
@@ -198,7 +199,7 @@ test('replacing or removing a draft photo deletes the old file', function () {
 });
 
 test('a submitted recipe is locked from editing', function () {
-    $recipe = Recipe::factory()->submitted()->create(['name' => 'Locked']);
+    $recipe = Recipe::factory()->for($this->member, 'submitter')->submitted()->create(['name' => 'Locked']);
 
     $this->get(route('recipes.edit', $recipe))->assertRedirect(route('recipes.show', $recipe));
 
@@ -212,7 +213,7 @@ test('a submitted recipe is locked from editing', function () {
 
 test('a draft can be deleted', function () {
     $path = UploadedFile::fake()->image('dish.jpg')->store('recipes', 'public');
-    $recipe = Recipe::factory()->create(['image_path' => $path]);
+    $recipe = Recipe::factory()->for($this->member, 'submitter')->create(['image_path' => $path]);
 
     $this->delete(route('recipes.destroy', $recipe))->assertRedirect(route('submissions.index'));
 
@@ -220,19 +221,18 @@ test('a draft can be deleted', function () {
     Storage::disk('public')->assertMissing($path);
 });
 
-test('my submissions lists only recipes remembered by this browser', function () {
-    $mine = Recipe::factory()->create(['name' => 'My Bars']);
-    Recipe::factory()->create(['name' => 'Someone Elses Soup']);
+test('my submissions lists only recipes created by the member', function () {
+    $mine = Recipe::factory()->for($this->member, 'submitter')->create(['name' => 'My Bars']);
+    Recipe::factory()->for(User::factory(), 'submitter')->create(['name' => 'Someone Elses Soup']);
 
-    $this->withCookie(SubmissionBookmarks::RECIPES_COOKIE, json_encode([$mine->edit_token]))
-        ->get(route('submissions.index'))
+    $this->get(route('submissions.index'))
         ->assertOk()
         ->assertSee('My Bars')
         ->assertDontSee('Someone Elses Soup');
 });
 
-test('an unknown private link returns not found', function () {
-    Recipe::factory()->create();
+test('an unknown address returns not found', function () {
+    Recipe::factory()->for($this->member, 'submitter')->create();
 
     $this->get('/recipes/not-a-real-token/edit')->assertNotFound();
     $this->get('/recipes/1')->assertNotFound();
@@ -260,7 +260,7 @@ test('after the cutoff no new recipes can be started', function () {
 });
 
 test('after the cutoff drafts can be saved but not submitted', function () {
-    $draft = Recipe::factory()->create();
+    $draft = Recipe::factory()->for($this->member, 'submitter')->create();
     app(SubmissionDeadline::class)->set(now()->subMinute());
 
     $this->put(route('recipes.update', $draft), completeRecipePayload())
@@ -273,7 +273,7 @@ test('after the cutoff drafts can be saved but not submitted', function () {
 });
 
 test('after the cutoff recipes sent back for changes can still be resubmitted', function () {
-    $recipe = Recipe::factory()->create(['status' => SubmissionStatus::ChangesRequested]);
+    $recipe = Recipe::factory()->for($this->member, 'submitter')->create(['status' => SubmissionStatus::ChangesRequested]);
     app(SubmissionDeadline::class)->set(now()->subMinute());
 
     $this->put(route('recipes.update', $recipe), completeRecipePayload())

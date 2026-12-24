@@ -13,7 +13,7 @@ Your recipe is editable again. Open it with the link below, make the changes, an
 Edit your recipe
 </x-mail::button>
 
-This link is private to you. Anyone who has it can edit the recipe.
+You'll be asked to log in with your mnfurs.org account.
 
 Minnesota Furs Cookbook Team
 </x-mail::message>

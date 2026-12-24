@@ -2,7 +2,7 @@
     <div class="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-10 sm:px-6">
         <header class="flex flex-col gap-2">
             <h1 class="text-4xl font-extrabold">My submissions</h1>
-            <p class="text-ink-muted">Recipes and artwork you've started or submitted from this browser. If you started one somewhere else, open the private link you saved.</p>
+            <p class="text-ink-muted">Recipes and artwork you've started or submitted. If you started one before accounts were added, open its private link once while logged in to add it here.</p>
         </header>
 
         <section class="flex flex-col gap-4" aria-labelledby="my-recipes-heading">
@@ -12,7 +12,7 @@
             </div>
 
             @if ($recipes->isEmpty())
-                <p class="text-ink-muted">No recipes from this browser yet.</p>
+                <p class="text-ink-muted">No recipes yet.</p>
             @else
                 <ul class="flex flex-col gap-4">
                     @foreach ($recipes as $recipe)
@@ -50,7 +50,7 @@
             </div>
 
             @if ($artworks->isEmpty())
-                <p class="text-ink-muted">No artwork from this browser yet.</p>
+                <p class="text-ink-muted">No artwork yet.</p>
             @else
                 <ul class="flex flex-col gap-4">
                     @foreach ($artworks as $artwork)

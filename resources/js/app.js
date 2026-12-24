@@ -117,23 +117,6 @@ function initImagePreview(form) {
     }
 }
 
-function initCopyButtons() {
-    document.querySelectorAll('[data-copy-button]').forEach((button) => {
-        const source = button.parentElement.querySelector('[data-copy-source]');
-        button.addEventListener('click', async () => {
-            try {
-                await navigator.clipboard.writeText(source.value);
-            } catch {
-                source.select();
-                document.execCommand('copy');
-            }
-            const label = button.textContent;
-            button.textContent = 'Copied!';
-            setTimeout(() => (button.textContent = label), 2000);
-        });
-    });
-}
-
 function initConfirmForms() {
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
         form.addEventListener('submit', (event) => {
@@ -173,6 +156,5 @@ function initDropdowns() {
 
 document.querySelectorAll('[data-repeater]').forEach(initRepeater);
 document.querySelectorAll('[data-recipe-form], [data-artwork-form]').forEach(initImagePreview);
-initCopyButtons();
 initConfirmForms();
 initDropdowns();

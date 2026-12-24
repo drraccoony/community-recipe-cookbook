@@ -8,19 +8,48 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /**
- * Shared lifecycle for community submissions: a secret edit token for the private link,
+ * Shared lifecycle for community submissions: an owner, an unguessable token for its URL,
  * drafting and submitting with publishing consent, and the cookbook team's review.
  */
 trait HasSubmissionReview
 {
     /**
-     * Give every new submission an unguessable token for its private edit link.
+     * Give every new submission an unguessable token for its URL.
      */
     protected static function bootHasSubmissionReview(): void
     {
         static::creating(function (self $submission): void {
             $submission->edit_token ??= Str::random(48);
         });
+    }
+
+    /**
+     * The member who created the submission. Empty for submissions made before log in was required.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->user_id === $user->id;
+    }
+
+    /**
+     * Give a submission without an owner to the user. Does nothing if it already has one.
+     */
+    public function claimFor(User $user): void
+    {
+        if ($this->user_id !== null) {
+            return;
+        }
+
+        static::query()->whereKey($this->getKey())->whereNull('user_id')->toBase()->update(['user_id' => $user->id]);
+
+        $this->refresh();
     }
 
     /**

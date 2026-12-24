@@ -55,7 +55,7 @@ test('requesting changes needs a note', function () {
 
 test('requesting changes emails the contributor and reopens the recipe for editing', function () {
     Mail::fake();
-    $recipe = Recipe::factory()->submitted()->create(['submitter_email' => 'cook@example.com']);
+    $recipe = Recipe::factory()->for(User::factory(), 'submitter')->submitted()->create(['submitter_email' => 'cook@example.com']);
 
     $this->actingAs($this->admin)
         ->put(route('admin.recipes.review', $recipe), ['decision' => 'request_changes', 'note' => 'Please add the oven temperature.']);
@@ -63,9 +63,7 @@ test('requesting changes emails the contributor and reopens the recipe for editi
     expect($recipe->refresh()->status)->toBe(SubmissionStatus::ChangesRequested);
     Mail::assertSent(RecipeChangesRequested::class, fn (RecipeChangesRequested $mail) => $mail->hasTo('cook@example.com'));
 
-    auth()->logout();
-
-    $this->get(route('recipes.edit', $recipe))
+    $this->actingAs($recipe->submitter)->get(route('recipes.edit', $recipe))
         ->assertOk()
         ->assertSee('Please add the oven temperature.');
 
@@ -83,7 +81,7 @@ test('requesting changes emails the contributor and reopens the recipe for editi
     expect($recipe->refresh()->status)->toBe(SubmissionStatus::Submitted);
 });
 
-test('the changes requested email includes the note and the private edit link', function () {
+test('the changes requested email includes the note and the edit link', function () {
     $recipe = Recipe::factory()->create([
         'status' => SubmissionStatus::ChangesRequested,
         'review_note' => 'Please add the oven temperature.',

@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * A community cookbook recipe. Anyone holding the secret edit token may
+ * A community cookbook recipe. The member who created it may
  * keep editing it while it is a draft; submitting it locks it for review.
  */
 #[Fillable(['name', 'course', 'description', 'servings', 'ingredients', 'steps', 'dietary_labels', 'submitter_name', 'submitter_email'])]

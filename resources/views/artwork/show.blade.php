@@ -43,9 +43,5 @@
                 @endif
             </dl>
         </article>
-
-        @if ($artwork->isEditableBySubmitter())
-            <x-private-link :url="route('artwork.edit', $artwork)" />
-        @endif
     </div>
 </x-layouts.app>

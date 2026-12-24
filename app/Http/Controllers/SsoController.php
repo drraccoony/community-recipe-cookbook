@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
 use App\Auth\MnfursOidcProvider;
 use App\Exceptions\OidcException;
-use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -13,12 +12,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class SsoController extends Controller
 {
     private const SESSION_KEY = 'mnfurs_oidc';
 
     public function __construct(private MnfursOidcProvider $provider) {}
+
+    public function create(): View
+    {
+        return view('login', ['isSsoEnabled' => $this->provider->isConfigured()]);
+    }
 
     public function redirect(Request $request): RedirectResponse
     {
@@ -63,23 +68,17 @@ class SsoController extends Controller
             return $this->failed('We could not confirm your mnfurs.org log in. Please try again.');
         }
 
-        if (! $this->hasAdminRole($claims)) {
-            User::where('oidc_subject', $claims['sub'])->update(['is_admin' => false]);
-
-            return $this->failed('Your mnfurs.org account does not have access to the cookbook admin area.');
-        }
-
-        $user = $this->findOrCreateAdmin($claims);
+        $user = $this->findOrCreateUser($claims);
 
         if ($user === null) {
-            return $this->failed('Your mnfurs.org email address is missing, unverified or already linked to another account.');
+            return $this->failed('Your mnfurs.org email address is missing, unverified or already used by another cookbook account.');
         }
 
         Auth::login($user);
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('admin.recipes.index'));
+        return redirect()->intended(route($user->is_admin ? 'admin.recipes.index' : 'submissions.index'));
     }
 
     /**
@@ -90,22 +89,21 @@ class SsoController extends Controller
         $roles = $claims['roles'] ?? [];
         $roles = is_string($roles) ? preg_split('/[\s,]+/', $roles, flags: PREG_SPLIT_NO_EMPTY) : (array) $roles;
 
-        if (array_intersect(array_filter($roles, is_string(...)), config('services.mnfurs.admin_roles')) !== []) {
-            return true;
-        }
-
-        Log::notice('A mnfurs.org member without an admin role tried to log in.', ['sub' => $claims['sub'], 'roles' => $roles]);
-
-        return false;
+        return array_intersect(array_filter($roles, is_string(...)), config('services.mnfurs.admin_roles')) !== [];
     }
 
     /**
      * Find the linked account, link an existing one by email, or create one.
+     * Admin access follows the member's mnfurs.org roles on every log in.
+     *
+     * Accounts that exist without a link are password admins, so only a member
+     * with an admin role may take one over by email.
      *
      * @param  array<string, mixed>  $claims
      */
-    private function findOrCreateAdmin(array $claims): ?User
+    private function findOrCreateUser(array $claims): ?User
     {
+        $isAdmin = $this->hasAdminRole($claims);
         $user = User::firstWhere('oidc_subject', $claims['sub']);
 
         if ($user === null) {
@@ -117,7 +115,7 @@ class SsoController extends Controller
 
             $user = User::whereRaw('LOWER(email) = ?', [$email])->first() ?? new User(['email' => $email, 'password' => Str::random(64)]);
 
-            if ($user->oidc_subject !== null) {
+            if ($user->exists && ($user->oidc_subject !== null || ! $isAdmin)) {
                 return null;
             }
 
@@ -125,7 +123,7 @@ class SsoController extends Controller
         }
 
         $user->name = ($claims['name'] ?? null) ?: ($claims['preferred_username'] ?? null) ?: $user->name ?: $user->email;
-        $user->is_admin = true;
+        $user->is_admin = $isAdmin;
         $user->save();
 
         return $user;
@@ -133,6 +131,6 @@ class SsoController extends Controller
 
     private function failed(string $message): RedirectResponse
     {
-        return redirect()->route('admin.login')->withErrors(['sso' => $message]);
+        return redirect()->route('login')->withErrors(['sso' => $message]);
     }
 }

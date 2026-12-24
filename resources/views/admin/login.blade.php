@@ -2,12 +2,10 @@
     <div class="mx-auto flex max-w-md flex-col gap-6 px-4 py-12 sm:px-6">
         <h1 class="text-3xl font-extrabold">Cookbook admin</h1>
 
-        @error('sso') <p role="alert" class="field-error">{{ $message }}</p> @enderror
-
-        @if ($isSsoEnabled)
-            <a href="{{ route('admin.sso.redirect') }}" class="btn-primary">Log in with mnfurs.org</a>
-            <p class="text-center text-ink-muted">or use a cookbook password</p>
-        @endif
+        <p class="text-ink-muted">
+            This is the backup log in for cookbook admins. Everyone else should
+            <a href="{{ route('login') }}" class="text-link">log in with mnfurs.org</a>.
+        </p>
 
         <form method="POST" action="{{ route('admin.login.store') }}" class="card flex flex-col gap-5">
             @csrf
