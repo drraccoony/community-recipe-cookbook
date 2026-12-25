@@ -1,5 +1,9 @@
 @props(['title' => null])
 
+@php
+    $socialDescription = 'Minnesota Furs is putting together a cookbook of recipes and artwork from our members. Proceeds go to Minnesota Furs.';
+@endphp
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -7,6 +11,20 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light">
         <title>{{ $title ? $title.' · ' : '' }}MNFurs Community Cookbook</title>
+        {{-- Everything but home and the log in pages needs an account, so preview bots never see the page that was shared. Every shared link gets the same preview, without page titles, so recipe and artwork names stay private. --}}
+        <meta name="description" content="{{ $socialDescription }}">
+        <meta name="theme-color" content="#007848">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Minnesota Furs">
+        <meta property="og:title" content="MNFurs Community Cookbook">
+        <meta property="og:description" content="{{ $socialDescription }}">
+        <meta property="og:url" content="{{ route('home') }}">
+        <meta property="og:image" content="{{ asset('images/social-preview.png') }}">
+        <meta property="og:image:type" content="image/png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="MNFurs Community Cookbook: recipes and artwork from Minnesota Furs members">
+        <meta name="twitter:card" content="summary_large_image">
         <link rel="icon" href="{{ asset('images/mnfurs-logo.svg') }}" type="image/svg+xml">
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
